@@ -5,6 +5,8 @@ import * as ts from 'typescript';
 
 import {transformScssImportsFactory} from '../src/transformScssImports.js';
 
+import {getTranspiledBody} from './getTranspiledBody.js';
+
 for (const comment of ['/* KEEP */', '// KEEP']) {
     test(`preserves SCSS require comments and arguments with ${comment}`, () => {
         const {outputText} = ts.transpileModule(
@@ -27,5 +29,5 @@ test('transforms nested SCSS requires in additional arguments', () => {
         transformers: {before: [transformScssImportsFactory(ts)]},
     });
 
-    assert.equal(outputText.trim(), 'require("./outer.css", require("./inner.css"));');
+    assert.equal(getTranspiledBody(outputText), 'require("./outer.css", require("./inner.css"));');
 });

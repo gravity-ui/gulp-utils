@@ -8,6 +8,8 @@ import * as ts from 'typescript';
 
 import {transformLocalModulesFactory} from '../src/transformLocalImports.js';
 
+import {getTranspiledBody} from './getTranspiledBody.js';
+
 const chunkNameComment = '/* webpackChunkName: "block" */ ';
 
 for (const [modulePath, comment] of [
@@ -29,7 +31,7 @@ for (const [modulePath, comment] of [
             },
             transformers: {before: [transformLocalModulesFactory(ts)]},
         });
-        assert.equal(outputText.trim(), `import(${comment}"./block.js");`);
+        assert.equal(getTranspiledBody(outputText), `import(${comment}"./block.js");`);
     });
 }
 
@@ -115,7 +117,7 @@ for (const modulePath of ['./Dashboard', './Dashboard.js']) {
             );
 
             assert.equal(
-                outputText.trim(),
+                getTranspiledBody(outputText),
                 `import(${comment}"./Dashboard.js", { with: { type: "json" } });`,
             );
         });
