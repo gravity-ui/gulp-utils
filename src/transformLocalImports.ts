@@ -65,7 +65,13 @@ export function transformLocalModulesFactory(ts: typeof Typescript) {
                         return newStatement as unknown as T;
                     }
                     if (ts.isImportTypeNode(node)) {
-                        const newNode = updateImportTypeNode(node, context, resolvedPath);
+                        const newNode = updateImportTypeNode(
+                            ts,
+                            node,
+                            context,
+                            resolvedPath,
+                            sourceFile.text,
+                        );
                         ts.setSourceMapRange(newNode, ts.getSourceMapRange(node));
                         return newNode as unknown as T;
                     }
@@ -163,13 +169,39 @@ function updateExportDeclaration(
 }
 
 function updateImportTypeNode(
+    ts: typeof Typescript,
     node: Typescript.ImportTypeNode,
     context: Typescript.TransformationContext,
     resolvedPath: string,
+    sourceText: string,
 ) {
+    const newPath = ts.setTextRange(
+        context.factory.createStringLiteral(resolvedPath),
+        node.argument,
+    );
+    // TypeScript's printer does not emit source comments inside import types.
+    const comments = new Map(
+        [
+            ...(ts.getLeadingCommentRanges(sourceText, node.argument.pos) ?? []),
+            ...(ts.getTrailingCommentRanges(sourceText, node.argument.pos) ?? []),
+        ].map((comment) => [comment.pos, comment]),
+    );
+    for (const comment of [...comments.values()].sort((a, b) => a.pos - b.pos)) {
+        ts.addSyntheticLeadingComment(
+            newPath,
+            comment.kind,
+            sourceText.slice(
+                comment.pos + 2,
+                comment.kind === ts.SyntaxKind.MultiLineCommentTrivia
+                    ? comment.end - 2
+                    : comment.end,
+            ),
+            comment.hasTrailingNewLine,
+        );
+    }
     return context.factory.updateImportTypeNode(
         node,
-        context.factory.createLiteralTypeNode(context.factory.createStringLiteral(resolvedPath)),
+        ts.setTextRange(context.factory.createLiteralTypeNode(newPath), node.argument),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         node.attributes ?? (node.assertions as any),
         node.qualifier,
