@@ -68,3 +68,81 @@ for (const [modulePath, expectedModulePath] of [
         }
     });
 }
+
+for (const comment of ['/* webpackChunkName: "Dashboard" */', '// webpackChunkName: "Dashboard"']) {
+    test(`preserves dynamic import comment ${comment}`, (t) => {
+        const directory = mkdtempSync(path.join(tmpdir(), 'gulp-utils-dynamic-import-'));
+        t.after(() => rmSync(directory, {recursive: true, force: true}));
+        const containersDirectory = path.join(directory, 'containers');
+        mkdirSync(containersDirectory);
+        writeFileSync(path.join(containersDirectory, 'Dashboard.ts'), 'export default {};');
+
+        const result = ts.transpileModule(
+            `import(\n    ${comment}\n    './containers/Dashboard'\n);`,
+            {
+                fileName: path.join(directory, 'index.ts'),
+                compilerOptions: {
+                    target: ts.ScriptTarget.ESNext,
+                    module: ts.ModuleKind.ESNext,
+                    moduleResolution: ts.ModuleResolutionKind.Bundler,
+                },
+                transformers: {before: [transformLocalModulesFactory(ts)]},
+            },
+        );
+
+        assert.match(result.outputText, /['"]\.\/containers\/Dashboard\.js['"]/);
+        assert.ok(result.outputText.includes(comment), result.outputText);
+    });
+}
+
+for (const modulePath of ['./Dashboard', './Dashboard.js']) {
+    for (const comment of ['', '/* webpackChunkName: "Dashboard" */ ']) {
+        test(`preserves import options for ${modulePath} ${comment}`, (t) => {
+            const directory = mkdtempSync(path.join(tmpdir(), 'gulp-utils-import-options-'));
+            t.after(() => rmSync(directory, {recursive: true, force: true}));
+            writeFileSync(path.join(directory, 'Dashboard.ts'), 'export default {};');
+
+            const {outputText} = ts.transpileModule(
+                `import(${comment}"${modulePath}", {with: {type: "json"}});`,
+                {
+                    fileName: path.join(directory, 'index.ts'),
+                    compilerOptions: {
+                        module: ts.ModuleKind.ESNext,
+                        moduleResolution: ts.ModuleResolutionKind.Bundler,
+                    },
+                    transformers: {before: [transformLocalModulesFactory(ts)]},
+                },
+            );
+
+            assert.equal(
+                outputText.trim(),
+                `import(${comment}"./Dashboard.js", { with: { type: "json" } });`,
+            );
+        });
+    }
+}
+
+test('preserves comments inside import types', (t) => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'gulp-utils-import-type-comments-'));
+    t.after(() => rmSync(directory, {recursive: true, force: true}));
+    writeFileSync(path.join(directory, 'types.ts'), 'export type Props = string;');
+
+    const sourceFile = ts.createSourceFile(
+        path.join(directory, 'index.ts'),
+        'type Result = import(/* KEEP */ "./types").Props;',
+        ts.ScriptTarget.Latest,
+        true,
+    );
+    const result = ts.transform<ts.SourceFile>(sourceFile, [transformLocalModulesFactory(ts)], {
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+    });
+    try {
+        assert.equal(
+            ts.createPrinter().printFile(result.transformed[0]).trim(),
+            'type Result = import(/* KEEP */ "./types.js").Props;',
+        );
+    } finally {
+        result.dispose();
+    }
+});
