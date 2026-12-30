@@ -2,7 +2,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import PluginError from 'plugin-error';
-import * as through from 'through2';
+import type {Transform} from 'readable-stream';
+import {objectTransform} from 'through2';
 import type * as Typescript from 'typescript';
 import Vinyl from 'vinyl';
 // @ts-expect-error
@@ -73,7 +74,8 @@ export async function createTypescriptProject(options: Options = {}) {
         sources.clear();
         let hasSourceMap = false;
 
-        return through.obj(
+        return objectTransform(
+            {},
             (file, _encoding, cb) => {
                 if (!Vinyl.isVinyl(file)) {
                     return cb(new PluginError(pluginName, ''));
@@ -91,7 +93,7 @@ export async function createTypescriptProject(options: Options = {}) {
                 }
                 return cb();
             },
-            function flush(cb) {
+            function flush(this: Transform, cb) {
                 const self = this;
                 const program = ts.createProgram({
                     rootNames: [...inputFiles.keys()],
@@ -194,7 +196,7 @@ export async function createTypescriptProject(options: Options = {}) {
                 }
 
                 if (allDiagnostics.length > 0) {
-                    console.log(ts.formatDiagnosticsWithColorAndContext(allDiagnostics, host));
+                    console.warn(ts.formatDiagnosticsWithColorAndContext(allDiagnostics, host));
                 }
 
                 if (hasErrors(allDiagnostics)) {
