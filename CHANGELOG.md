@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/gravity-ui/gulp-utils/compare/v1.3.0...v1.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **publish:** add package info ([#28](https://github.com/gravity-ui/gulp-utils/issues/28)) ([ca820af](https://github.com/gravity-ui/gulp-utils/commit/ca820afc5f5dbaff836c253b267629aaf66e38ec))
+
 ## [1.3.0](https://github.com/gravity-ui/gulp-utils/compare/v1.2.0...v1.3.0) (2026-12-31)
 
 
