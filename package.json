@@ -50,6 +50,8 @@
     "vinyl-sourcemaps-apply": "^0.2.1"
   },
   "peerDependencies": {
+    "@types/readable-stream": "^4.0.25",
+    "streamx": "^2.28.1",
     "typescript": ">=5 <6.1.0"
   },
   "devDependencies": {
@@ -59,7 +61,6 @@
     "@gravity-ui/eslint-config": "^5.0.0",
     "@gravity-ui/prettier-config": "^1.1.2",
     "@gravity-ui/tsconfig": "^1.0.0",
-    "@types/readable-stream": "^4.0.25",
     "@types/vinyl": "^2.0.12",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",

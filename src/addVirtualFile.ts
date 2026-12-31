@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import {Readable} from 'node:stream';
 
+import type {Transform} from 'streamx';
 // @ts-expect-error
 import toThrough from 'to-through';
 import Vinyl from 'vinyl';
@@ -13,7 +14,7 @@ export function addVirtualFile({
     fileName: string;
     text: string;
     base: string;
-}) {
+}): Transform {
     return toThrough(
         Readable.from([
             new Vinyl({
